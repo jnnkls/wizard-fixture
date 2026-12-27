@@ -48,13 +48,14 @@ jobs:
         env:
           # git.jnnkls.dev needs a sign-in for downloads while it is not anonymously readable:
           # secret WIZARD_READ_TOKEN (read:repository); GitHub's own job token means nothing there
+          # set it for Actions and for Dependabot, whose PR runs get only Dependabot secrets
           WIZARD_TOKEN: ${{ secrets.WIZARD_READ_TOKEN }}
         run: |
           set -euo pipefail
           BIN="$HOME/.local/bin"; mkdir -p "$BIN"; cd "$(mktemp -d)"
           BASE=https://git.jnnkls.dev/jani/wizard/releases/download/v0.5.0
           auth=(); if [ -n "$WIZARD_TOKEN" ]; then auth=(-H "Authorization: token $WIZARD_TOKEN"); fi
-          for f in wizard-linux-amd64 sha256sums.txt; do curl -fsSLO "${auth[@]}" "$BASE/$f"; done
+          for f in wizard-linux-amd64 sha256sums.txt; do curl -fsSLO --connect-timeout 20 --retry 3 --retry-all-errors "${auth[@]}" "$BASE/$f"; done
           grep ' wizard-linux-amd64$' sha256sums.txt | sha256sum -c -
           install -m 755 wizard-linux-amd64 "$BIN/wizard"
           echo "$BIN" >> "$GITHUB_PATH"
