@@ -1,0 +1,12 @@
+id: go-no-ignored-error
+language: go
+severity: error
+message: Error assigned to blank identifier; handle it or add a reason comment and exempt this line.
+rule:
+  any:
+    - pattern: _ = $CALL($$$ARGS)
+    - pattern: $VAL, _ := $CALL($$$ARGS)
+    - pattern: $VAL, _ = $CALL($$$ARGS)
+constraints:
+  CALL:
+    regex: "(?i)(err|error|close|write|read|open|run|exec|parse|marshal|unmarshal|decode|encode|copy|remove|mkdir|chmod|rename|stat)"

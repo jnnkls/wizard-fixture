@@ -1,0 +1,28 @@
+# wizard harness config. Missing keys use stack defaults; see `wizard doctor`.
+# detected adds Stacks to detection; drop a detected Stack only by a Waiver with scope "<stack>.*".
+[stack]
+detected = ["go"]
+
+[gate]
+max_output_lines = 20
+stop_max_retries = 3
+timeout_seconds = 120
+
+[guard]
+allow_paths = []
+
+# Project Checks: the Project's own suite runs through wizard like any Stack Check.
+# gates: edit, stop, commit, ci (default: commit and ci). Runs in the Project root;
+# same command syntax as [commands], without {file}/{dir}.
+# [[check]]
+# name = "suite"
+# command = "bash scripts/check.sh"
+# gates = ["commit", "ci"]
+
+# Rule Floor: Stack commands may be replaced by real ones, never emptied or turned into no-ops.
+# A justified exception is a Waiver; every run lists it. scope: a Check (<stack>.<command>) or a
+# path glob per-file Checks skip, or a whole Stack ("<stack>.*", no rule). Rule ids: `wizard rules`.
+# [[waiver]]
+# rule = "quality.static-analysis"
+# scope = "gen/**"
+# reason = "generated code"

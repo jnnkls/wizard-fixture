@@ -1,0 +1,11 @@
+pre-commit:
+  parallel: false
+  commands:
+    wizard:
+      run: wizard check --staged
+    gitleaks:
+      run: gitleaks git --staged --redact
+commit-msg:
+  commands:
+    conventional:
+      run: wizard commit-msg {1}

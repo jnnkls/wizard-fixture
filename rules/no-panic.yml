@@ -1,0 +1,10 @@
+id: go-no-panic
+language: go
+severity: error
+message: Do not panic outside main and tests; return an error instead.
+rule:
+  pattern: panic($$$ARGS)
+ignores:
+  - "**/*_test.go"
+  - "**/main.go"
+  - "**/cmd/**"
