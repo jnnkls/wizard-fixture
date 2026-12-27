@@ -44,6 +44,7 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Install wizard (release v0.5.0, sha256-verified)
+        id: wizard
         env:
           # git.jnnkls.dev needs a sign-in for downloads while it is not anonymously readable:
           # secret WIZARD_READ_TOKEN (read:repository); GitHub's own job token means nothing there
@@ -57,13 +58,17 @@ jobs:
           grep ' wizard-linux-amd64$' sha256sums.txt | sha256sum -c -
           install -m 755 wizard-linux-amd64 "$BIN/wizard"
           echo "$BIN" >> "$GITHUB_PATH"
+      # every check reports once the tools are in, so one red check does not hide another's findings
       - run: wizard check --all
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
       - name: Conventional commits
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' && github.event_name == 'pull_request' }}
         run: wizard commit-msg --range ${{ github.event.pull_request.base.sha }}..${{ github.sha }}
       - name: Secrets (gitleaks, full history of this branch)
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
         run: gitleaks git --log-opts=HEAD --redact --verbose
       - name: SAST (opengrep, paths waived in .wizard.toml are skipped)
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
         run: |
           set -euo pipefail
           # opengrep-rules (LGPL-2.1 + Commons Clause), pinned; the Semgrep registry no longer serves opengrep
@@ -74,12 +79,16 @@ jobs:
             --config "$RULES/bash" --config "$RULES/go" \
             "${waived[@]/#/--exclude=}" .
       - name: Trivy fs + config
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
         run: trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 .
       - name: OSV-Scanner
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
         run: osv-scanner scan source -r .
       - name: Duplicates (jscpd)
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
         run: bunx jscpd@5.4.3 --threshold 10 --ignore '**/node_modules/**,**/vendor/**,**/dist/**,**/.git/**' .
       - name: Rules (ast-grep)
+        if: ${{ !cancelled() && steps.wizard.outcome == 'success' }}
         run: ast-grep scan
       - name: Upload SARIF artifact
         if: always()
@@ -98,6 +107,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # no SARIF when opengrep did not run
         with:
           name: sarif
           path: sarif
